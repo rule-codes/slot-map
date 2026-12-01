@@ -1,0 +1,8 @@
+description: "The generational slot-map column — SlotMap<S> is a stable-handle discipline over generational storage."
+topics:
+  - molecules
+  - slot-map
+homepage: "https://rule.codes"
+readme:
+  family: E
+layer: molecules
