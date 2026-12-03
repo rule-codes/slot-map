@@ -35,14 +35,7 @@ let package = Package(
             url: "https://github.com/rule-codes/buffer",
             branch: "main"
         ),
-        .package(
-            url: "https://github.com/rule-codes/memory",
-            branch: "main"
-        ),
-        .package(
-            url: "https://github.com/rule-codes/memory-allocation",
-            branch: "main"
-        ),
+        .package(url: "https://github.com/rule-codes/memory", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/index",
             branch: "main"
@@ -70,9 +63,9 @@ let package = Package(
                 .product(name: "Memory", package: "memory"),
                 .product(
                     name: "Memory Allocator",
-                    package: "memory-allocation"
+                    package: "memory"
                 ),
-                .product(name: "Memory Allocator Pool", package: "memory-allocation"),
+                .product(name: "Memory Allocator Pool", package: "memory"),
                 .product(name: "Index", package: "index"),
                 .product(name: "Storage", package: "storage"),
             ]
@@ -91,9 +84,9 @@ let package = Package(
                 .product(name: "Memory", package: "memory"),
                 .product(
                     name: "Memory Allocator",
-                    package: "memory-allocation"
+                    package: "memory"
                 ),
-                .product(name: "Memory Allocator Pool", package: "memory-allocation"),
+                .product(name: "Memory Allocator Pool", package: "memory"),
                 .product(name: "Index", package: "index"),
                 .product(
                     name: "Ordinal",
@@ -122,9 +115,9 @@ let package = Package(
                 .product(name: "Index", package: "index"),
                 .product(
                     name: "Memory Allocator",
-                    package: "memory-allocation"
+                    package: "memory"
                 ),
-                .product(name: "Memory Allocator Pool", package: "memory-allocation"),
+                .product(name: "Memory Allocator Pool", package: "memory"),
                 .product(name: "Memory", package: "memory"),
                 .product(
                     name: "Ownership Shared Primitive",
