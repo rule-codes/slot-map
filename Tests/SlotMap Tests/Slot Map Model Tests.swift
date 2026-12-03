@@ -3,7 +3,7 @@ import Index
 import Memory
 import Memory_Allocator
 import Memory_Allocator_Pool
-import Ownership_Shared_Primitive
+import Buffer_Shared
 import SlotMap
 import Storage
 import Store

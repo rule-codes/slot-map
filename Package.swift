@@ -27,14 +27,7 @@ let package = Package(
             url: "https://github.com/rule-codes/store",
             branch: "main"
         ),
-        .package(
-            url: "https://github.com/rule-codes/ownership-shared",
-            branch: "main"
-        ),
-        .package(
-            url: "https://github.com/rule-codes/buffer",
-            branch: "main"
-        ),
+        .package(url: "https://github.com/rule-codes/buffer", branch: "main", traits: ["Shared"]),
         .package(url: "https://github.com/rule-codes/memory", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/index",
@@ -56,15 +49,9 @@ let package = Package(
             dependencies: [
                 .product(name: "Store", package: "store"),
                 .product(name: "Buffer", package: "buffer"),
-                .product(
-                    name: "Ownership Shared Primitive",
-                    package: "ownership-shared"
-                ),
+                .product(name: "Buffer Shared", package: "buffer"),
                 .product(name: "Memory", package: "memory"),
-                .product(
-                    name: "Memory Allocator",
-                    package: "memory"
-                ),
+                .product(name: "Memory Allocator", package: "memory"),
                 .product(name: "Memory Allocator Pool", package: "memory"),
                 .product(name: "Index", package: "index"),
                 .product(name: "Storage", package: "storage"),
@@ -77,21 +64,12 @@ let package = Package(
                 .target(name: "SlotMap Primitive"),
                 .product(name: "Store", package: "store"),
                 .product(name: "Buffer", package: "buffer"),
-                .product(
-                    name: "Ownership Shared Primitive",
-                    package: "ownership-shared"
-                ),
+                .product(name: "Buffer Shared", package: "buffer"),
                 .product(name: "Memory", package: "memory"),
-                .product(
-                    name: "Memory Allocator",
-                    package: "memory"
-                ),
+                .product(name: "Memory Allocator", package: "memory"),
                 .product(name: "Memory Allocator Pool", package: "memory"),
                 .product(name: "Index", package: "index"),
-                .product(
-                    name: "Ordinal",
-                    package: "ordinal"
-                ),
+                .product(name: "Ordinal", package: "ordinal"),
                 .product(name: "Storage", package: "storage"),
             ]
         ),
@@ -100,29 +78,14 @@ let package = Package(
             name: "SlotMap Tests",
             dependencies: [
                 .target(name: "SlotMap"),
-                .product(
-                    name: "Buffer Test Support",
-                    package: "buffer"
-                ),
-                .product(
-                    name: "Tagged",
-                    package: "tagged"
-                ),
-                .product(
-                    name: "Ordinal",
-                    package: "ordinal"
-                ),
+                .product(name: "Buffer Test Support", package: "buffer"),
+                .product(name: "Tagged", package: "tagged"),
+                .product(name: "Ordinal", package: "ordinal"),
                 .product(name: "Index", package: "index"),
-                .product(
-                    name: "Memory Allocator",
-                    package: "memory"
-                ),
+                .product(name: "Memory Allocator", package: "memory"),
                 .product(name: "Memory Allocator Pool", package: "memory"),
                 .product(name: "Memory", package: "memory"),
-                .product(
-                    name: "Ownership Shared Primitive",
-                    package: "ownership-shared"
-                ),
+                .product(name: "Buffer Shared", package: "buffer"),
                 .product(name: "Store", package: "store"),
                 .product(name: "Storage", package: "storage"),
             ]

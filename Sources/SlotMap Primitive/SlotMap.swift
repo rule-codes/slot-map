@@ -2,7 +2,7 @@ public import Index
 public import Memory
 public import Memory_Allocator
 public import Memory_Allocator_Pool
-public import Ownership_Shared_Primitive
+public import Buffer_Shared
 public import Storage
 public import Store
 
@@ -46,9 +46,9 @@ extension __SlotMap where S: ~Copyable {
 
     @inlinable
     public init<E>(slotCapacity: Index<E>.Count)
-    where S == Ownership.Shared<E, Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<E>> {
+    where S == Buffer<Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<E>>.Shared {
         self.init(
-            store: Ownership.Shared(
+            store: .init(
                 Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<E>.create(
                     slotCapacity: slotCapacity
                 )
@@ -58,9 +58,9 @@ extension __SlotMap where S: ~Copyable {
 
     @inlinable
     public init<E: ~Copyable>(slotCapacity: Index<E>.Count)
-    where S == Ownership.Shared<E, Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<E>> {
+    where S == Buffer<Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<E>>.Shared {
         self.init(
-            store: Ownership.Shared(
+            store: .init(
                 Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<E>.create(
                     slotCapacity: slotCapacity
                 )

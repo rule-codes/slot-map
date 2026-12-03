@@ -3,7 +3,7 @@ import Index
 import Memory
 import Memory_Allocator
 import Memory_Allocator_Pool
-import Ownership_Shared_Primitive
+import Buffer_Shared
 import SlotMap
 import Storage
 import Store
@@ -24,7 +24,7 @@ extension `SlotMap Tests` {
         @Test
         func `the shared generational column obeys the seam ledger laws`() {
             let violations = Seam.Ledger.violations(
-                makeEmpty: { Ownership.Shared(Slots<Int>.create(slotCapacity: 4)) },
+                makeEmpty: { Buffer<Slots<Int>>.Shared(Slots<Int>.create(slotCapacity: 4)) },
                 element: { $0 }
             )
             #expect(violations.isEmpty, "\(violations)")

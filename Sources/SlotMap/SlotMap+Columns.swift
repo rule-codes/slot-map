@@ -2,7 +2,7 @@ import Index
 public import Memory
 public import Memory_Allocator
 public import Memory_Allocator_Pool
-public import Ownership_Shared_Primitive
+public import Buffer_Shared
 public import SlotMap_Primitive
 public import Storage
 public import Store
@@ -22,7 +22,7 @@ extension __SlotMap where S: ~Copyable {
     @inlinable
     @discardableResult
     public mutating func insert<E: ~Copyable>(_ element: consuming E) throws(Error) -> Handle
-    where S == Ownership.Shared<E, Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<E>> {
+    where S == Buffer<Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<E>>.Shared {
         guard store.withColumn({ $0.count < $0.capacity }) else {
             throw .full
         }
@@ -42,7 +42,7 @@ extension __SlotMap where S: ~Copyable {
 
     @inlinable
     public mutating func remove<E: ~Copyable>(_ handle: Handle) -> E?
-    where S == Ownership.Shared<E, Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<E>> {
+    where S == Buffer<Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<E>>.Shared {
         store.withUnique { $0.remove(handle) }
     }
 
@@ -54,7 +54,7 @@ extension __SlotMap where S: ~Copyable {
 
     @inlinable
     public mutating func removeAll<E: ~Copyable>()
-    where S == Ownership.Shared<E, Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<E>> {
+    where S == Buffer<Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<E>>.Shared {
         store.withUnique { $0.removeAll() }
     }
 }
@@ -69,7 +69,7 @@ extension __SlotMap where S: ~Copyable {
 
     @inlinable
     public func contains<E: ~Copyable>(_ handle: Handle) -> Bool
-    where S == Ownership.Shared<E, Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<E>> {
+    where S == Buffer<Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<E>>.Shared {
         store.withColumn { $0.contains(handle) }
     }
 
@@ -89,7 +89,7 @@ extension __SlotMap where S: ~Copyable {
         at handle: Handle,
         _ body: (borrowing E) -> R
     ) throws(Error) -> R
-    where S == Ownership.Shared<E, Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<E>> {
+    where S == Buffer<Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<E>>.Shared {
         guard store.withColumn({ $0.contains(handle) }) else {
             throw .stale
         }
@@ -112,7 +112,7 @@ extension __SlotMap where S: ~Copyable {
         at handle: Handle,
         _ body: (inout E) -> R
     ) throws(Error) -> R
-    where S == Ownership.Shared<E, Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<E>> {
+    where S == Buffer<Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<E>>.Shared {
         guard store.withColumn({ $0.contains(handle) }) else {
             throw .stale
         }
@@ -130,7 +130,7 @@ extension __SlotMap where S: ~Copyable {
 
     @inlinable
     public func forEach<E: ~Copyable>(_ body: (borrowing E) -> Void)
-    where S == Ownership.Shared<E, Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<E>> {
+    where S == Buffer<Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<E>>.Shared {
         store.withColumn { $0.forEach(body) }
     }
 }
