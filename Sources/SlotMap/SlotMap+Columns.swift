@@ -1,8 +1,8 @@
+public import Buffer_Shared
 import Index
 public import Memory
 public import Memory_Allocator
 public import Memory_Allocator_Pool
-public import Buffer_Shared
 public import SlotMap_Primitive
 public import Storage
 public import Store
