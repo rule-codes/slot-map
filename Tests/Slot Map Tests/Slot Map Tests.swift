@@ -4,7 +4,7 @@ import Index
 import Memory
 import Memory_Allocator
 import Memory_Allocator_Pool
-import SlotMap
+import Slot_Map
 import Storage
 import Store
 import Testing
@@ -52,7 +52,7 @@ extension `SlotMap Tests` {
             #expect(free == Index<Int>.Count(UInt(2)))
             let v = try m.withElement(at: h2) { copy $0 }
             #expect(v == 20)
-            try m.withMutableElement(at: h1) { $0 += 1 }
+            try m.modify(at: h1) { $0 += 1 }
             let v1 = try m.withElement(at: h1) { copy $0 }
             #expect(v1 == 11)
             let removed: Int? = m.remove(h1)
@@ -90,7 +90,7 @@ extension `SlotMap Tests` {
             var c = m.clone()
             let onBoth = m.contains(h) && c.contains(h)
             #expect(onBoth)
-            try c.withMutableElement(at: h) { $0 = 70 }
+            try c.modify(at: h) { $0 = 70 }
             let mine = try m.withElement(at: h) { copy $0 }
             let theirs = try c.withElement(at: h) { copy $0 }
             #expect(mine == 7)
@@ -133,7 +133,7 @@ extension `SlotMap Tests` {
             var a = SlotMap<Int>.Shared(slotCapacity: 2)
             let h = try a.insert(5)
             let b = a
-            try a.withMutableElement(at: h) { $0 = 50 }
+            try a.modify(at: h) { $0 = 50 }
             let mine = try a.withElement(at: h) { copy $0 }
             let theirs = try b.withElement(at: h) { copy $0 }
             #expect(mine == 50)
@@ -149,7 +149,7 @@ extension `SlotMap Tests` {
             var a = SlotMap<Int>.Shared(slotCapacity: 2)
             let h = try a.insert(9)
             var c = a.clone()
-            try c.withMutableElement(at: h) { $0 = 90 }
+            try c.modify(at: h) { $0 = 90 }
             let mine = try a.withElement(at: h) { copy $0 }
             #expect(mine == 9)
             let b = a
@@ -281,7 +281,7 @@ extension `SlotMap Tests` {
                 #expect(error == .stale)
             }
             do throws(SlotMap<Int>.Error) {
-                try m.withMutableElement(at: h) { _ in called = true }
+                try m.modify(at: h) { _ in called = true }
                 Issue.record("withMutableElement accepted a stale handle")
             } catch {
                 #expect(error == .stale)
@@ -303,7 +303,7 @@ extension `SlotMap Tests` {
                 #expect(error == .stale)
             }
             do throws(SlotMap<Int>.Shared.Error) {
-                try m.withMutableElement(at: h) { $0 = 99 }
+                try m.modify(at: h) { $0 = 99 }
                 Issue.record("withMutableElement accepted a stale handle")
             } catch {
                 #expect(error == .stale)
@@ -326,6 +326,7 @@ private enum MapProbe {}
 
 extension MapProbe {
 
+    // WHY: a test probe that records each deinit; only the tests of the `.serialized` suites in this file write it.
     nonisolated(unsafe) static var _destroyed: [Int] = []
     static func reset() { unsafe _destroyed = [] }
     static func record(_ id: Int) { unsafe _destroyed.append(id) }
@@ -342,6 +343,7 @@ private enum MapProbe2 {}
 
 extension MapProbe2 {
 
+    // WHY: a test probe that records each deinit; only the tests of the `.serialized` suites in this file write it.
     nonisolated(unsafe) static var _destroyed: [Int] = []
     static func reset() { unsafe _destroyed = [] }
     static func record(_ id: Int) { unsafe _destroyed.append(id) }

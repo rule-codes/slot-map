@@ -4,7 +4,7 @@ import Index
 import Memory
 import Memory_Allocator
 import Memory_Allocator_Pool
-import SlotMap
+import Slot_Map
 import Storage
 import Store
 import Testing
@@ -168,7 +168,7 @@ extension DirectStream {
         verdict.record("mutate @\(entry.handle.index) \(entry.id)→\(id)")
         let census = self.census
         do throws(SlotMap<Model.Element.Tracked>.Error) {
-            try map.withMutableElement(at: entry.handle) {
+            try map.modify(at: entry.handle) {
                 (element: inout Model.Element.Tracked) in
                 element = Model.Element.Tracked(id: id, census: census)
             }
@@ -529,9 +529,9 @@ extension FleetStream {
     mutating func drop() {
         let target = rng.below(siblings.count)
 
-        verdict.record("drop \(target) (\(siblings.count - 1) siblings)")
         siblings.remove(at: target)
         models.remove(at: target)
+        verdict.record("drop \(target) (\(siblings.count) siblings)")
     }
 
     mutating func insertNew(into target: Int) {
@@ -569,7 +569,7 @@ extension FleetStream {
         nextID += 1
         verdict.record("mutate[\(target)] @\(entry.handle.index) \(entry.id)→\(id)")
         do throws(SlotMap<Int>.Shared.Error) {
-            try siblings[target].withMutableElement(at: entry.handle) { (element: inout Int) in
+            try siblings[target].modify(at: entry.handle) { (element: inout Int) in
                 element = id
             }
         } catch {
