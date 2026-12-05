@@ -12,10 +12,7 @@ let package = Package(
         .visionOS(.v27),
     ],
     products: [
-
-        .library(name: "SlotMap Primitive", targets: ["SlotMap Primitive"]),
-
-        .library(name: "SlotMap", targets: ["SlotMap"]),
+        .library(name: "Slot Map", targets: ["Slot Map"])
     ],
     dependencies: [
         .package(
@@ -43,37 +40,22 @@ let package = Package(
         ),
     ],
     targets: [
-
         .target(
-            name: "SlotMap Primitive",
+            name: "Slot Map",
             dependencies: [
-                .product(name: "Store", package: "store"),
                 .product(name: "Buffer", package: "buffer"),
                 .product(name: "Buffer Sharing", package: "buffer"),
-                .product(name: "Memory", package: "memory"),
                 .product(name: "Index", package: "index"),
-                .product(name: "Storage", package: "storage"),
-            ]
-        ),
-
-        .target(
-            name: "SlotMap",
-            dependencies: [
-                .target(name: "SlotMap Primitive"),
-                .product(name: "Store", package: "store"),
-                .product(name: "Buffer", package: "buffer"),
-                .product(name: "Buffer Sharing", package: "buffer"),
                 .product(name: "Memory", package: "memory"),
-                .product(name: "Index", package: "index"),
                 .product(name: "Ordinal", package: "ordinal"),
                 .product(name: "Storage", package: "storage"),
+                .product(name: "Store", package: "store"),
             ]
         ),
-
         .testTarget(
-            name: "SlotMap Tests",
+            name: "Slot Map Tests",
             dependencies: [
-                .target(name: "SlotMap"),
+                .target(name: "Slot Map"),
                 .product(name: "Buffer Test Support", package: "buffer"),
                 .product(name: "Tagged", package: "tagged"),
                 .product(name: "Ordinal", package: "ordinal"),
