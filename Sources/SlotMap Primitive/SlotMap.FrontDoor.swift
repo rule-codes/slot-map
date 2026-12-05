@@ -1,6 +1,4 @@
 public import Memory
-public import Memory_Allocator
-public import Memory_Allocator_Pool
 public import Storage
 
 public typealias SlotMap<E: ~Copyable> =

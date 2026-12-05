@@ -1,9 +1,7 @@
 import Buffer_Test_Support
 import Index
 import Memory
-import Memory_Allocator
-import Memory_Allocator_Pool
-import Buffer_Shared
+import Buffer_Sharing
 import SlotMap
 import Storage
 import Store
