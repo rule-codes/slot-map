@@ -31,12 +31,6 @@ extension __SlotMap: Sendable where S: Sendable & ~Copyable {}
 
 extension __SlotMap where S: ~Copyable {
 
-    @available(*, deprecated, renamed: "Store.Generational.Handle")
-    public typealias Handle = Store.Generational.Handle
-}
-
-extension __SlotMap where S: ~Copyable {
-
     @inlinable
     public init<E: ~Copyable>(slotCapacity: Index<E>.Count)
     where S == Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<E> {
@@ -168,15 +162,6 @@ extension __SlotMap where S: ~Copyable {
         return body(&store[handle])
     }
 
-    @available(*, deprecated, renamed: "modify(at:_:)")
-    @inlinable
-    public mutating func withMutableElement<E: ~Copyable, R>(
-        at handle: Store.Generational.Handle,
-        _ body: (inout E) -> R
-    ) throws(Error) -> R where S == Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<E> {
-        try modify(at: handle, body)
-    }
-
     @inlinable
     public mutating func modify<E: ~Copyable, R>(
         at handle: Store.Generational.Handle,
@@ -187,16 +172,6 @@ extension __SlotMap where S: ~Copyable {
             throw .stale
         }
         return store.modify { body(&$0[handle]) }
-    }
-
-    @available(*, deprecated, renamed: "modify(at:_:)")
-    @inlinable
-    public mutating func withMutableElement<E: ~Copyable, R>(
-        at handle: Store.Generational.Handle,
-        _ body: (inout E) -> R
-    ) throws(Error) -> R
-    where S == Buffer<Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<E>>.Shared {
-        try modify(at: handle, body)
     }
 }
 
