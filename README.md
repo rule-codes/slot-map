@@ -1,6 +1,6 @@
 # slot-map
 
-Use this package when you store elements, including move-only ones, in a fixed number of slots and refer to them by a handle that must stop working once its element is removed, even after another element reuses the slot. Start from `SlotMap<E>` for a uniquely owned map, or from `SlotMap<E>.Shared` for a copyable map whose copies share storage until one of them is mutated. If you choose slot numbers yourself and need no stale-handle detection, use the sibling package swift-buffer-slab instead.
+Use this package when you store elements, including move-only ones, in a fixed number of slots and refer to them by a handle that must stop working once its element is removed, even after another element reuses the slot. Start from `SlotMap<E>` for a uniquely owned map, or from `SlotMap<E>.Shared` for a copyable map whose copies share storage until one of them is mutated. If you choose slot numbers yourself and need no stale-handle detection, use the sibling package Buffer Slab instead.
 
 ## Laws
 
