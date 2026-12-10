@@ -2,10 +2,17 @@ import Buffer_Sharing
 import Buffer_Test_Support
 import Index
 import Memory
+import Ordinal
 import Slot_Map
 import Storage
 import Store
 import Testing
+
+private extension Model.Random {
+    mutating func pick(_ count: Int) -> Int {
+        Int(below(.init(UInt(count))).rawValue)
+    }
+}
 
 private typealias Slots<E: ~Copyable> =
     Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<E>
@@ -94,7 +101,7 @@ private struct DirectStream: ~Copyable {
 
     init(seed: UInt64, census: Model.Census) {
         var rng = Model.Random(seed: seed)
-        let capacity = 2 + rng.below(11)
+        let capacity = 2 + rng.pick(11)
         self.map = SlotMap<Model.Element.Tracked>(
             slotCapacity: Index<Model.Element.Tracked>.Count(UInt(capacity))
         )
@@ -111,7 +118,7 @@ extension DirectStream {
         nextID += 1
         let handle: Handle
         do throws(SlotMap<Model.Element.Tracked>.Error) {
-            handle = try map.insert(Model.Element.Tracked(id: id, census: census))
+            handle = try map.insert(Model.Element.Tracked(id: Ordinal(UInt(id)), census: census))
         } catch {
             verdict.diverged(["insert below capacity threw \(error)"])
             return
@@ -121,11 +128,11 @@ extension DirectStream {
     }
 
     mutating func removeLive() {
-        let position = rng.below(model.live.count)
+        let position = rng.pick(model.live.count)
         let entry = model.live[position]
         verdict.record("remove id=\(entry.id)")
         if let element: Model.Element.Tracked = map.remove(entry.handle) {
-            if element.id != entry.id {
+            if Int(element.id.rawValue) != entry.id {
                 verdict.diverged(["remove returned id \(element.id), model \(entry.id)"])
             }
             model.retire(liveAt: position)
@@ -136,7 +143,7 @@ extension DirectStream {
     }
 
     mutating func removeStale() {
-        let entry = model.stale[rng.below(model.stale.count)]
+        let entry = model.stale[rng.pick(model.stale.count)]
         verdict.record("stale-remove @\(entry.handle.index)g\(entry.handle.generation)")
         if let element: Model.Element.Tracked = map.remove(entry.handle) {
             verdict.diverged(["STALE handle re-validated through remove (β): id \(element.id)"])
@@ -144,13 +151,13 @@ extension DirectStream {
     }
 
     mutating func readLive() {
-        let entry = model.live[rng.below(model.live.count)]
+        let entry = model.live[rng.pick(model.live.count)]
         verdict.record("read id=\(entry.id)")
         do throws(SlotMap<Model.Element.Tracked>.Error) {
             let id = try map.withElement(at: entry.handle) {
                 (element: borrowing Model.Element.Tracked) in element.id
             }
-            if id != entry.id {
+            if Int(id.rawValue) != entry.id {
                 verdict.diverged(["withElement at live handle: \(id), model \(entry.id)"])
             }
         } catch {
@@ -159,7 +166,7 @@ extension DirectStream {
     }
 
     mutating func mutateLive() {
-        let position = rng.below(model.live.count)
+        let position = rng.pick(model.live.count)
         let entry = model.live[position]
         let id = nextID
         nextID += 1
@@ -168,7 +175,7 @@ extension DirectStream {
         do throws(SlotMap<Model.Element.Tracked>.Error) {
             try map.modify(at: entry.handle) {
                 (element: inout Model.Element.Tracked) in
-                element = Model.Element.Tracked(id: id, census: census)
+                element = Model.Element.Tracked(id: Ordinal(UInt(id)), census: census)
             }
         } catch {
             verdict.diverged(["withMutableElement rejected a LIVE handle (α): \(error)"])
@@ -183,7 +190,7 @@ extension DirectStream {
     }
 
     mutating func containsLive() {
-        let entry = model.live[rng.below(model.live.count)]
+        let entry = model.live[rng.pick(model.live.count)]
         verdict.record("has id=\(entry.id)")
         if !map.contains(entry.handle) {
             verdict.diverged(["live handle rejected by contains (α)"])
@@ -191,7 +198,7 @@ extension DirectStream {
     }
 
     mutating func containsStale() {
-        let entry = model.stale[rng.below(model.stale.count)]
+        let entry = model.stale[rng.pick(model.stale.count)]
         verdict.record("stale-has @\(entry.handle.index)g\(entry.handle.generation)")
         if map.contains(entry.handle) {
             verdict.diverged(["stale handle accepted by contains (β)"])
@@ -201,7 +208,7 @@ extension DirectStream {
     mutating func forEachCheck() {
         verdict.record("walk \(model.liveCount)")
         var seen: [Int] = []
-        map.forEach { (element: borrowing Model.Element.Tracked) in seen.append(element.id) }
+        map.forEach { (element: borrowing Model.Element.Tracked) in seen.append(Int(element.id.rawValue)) }
         let expected = model.idsInSlotOrder
         if seen != expected {
             verdict.diverged(["forEach walked \(seen), model slot order \(expected)"])
@@ -240,7 +247,7 @@ extension DirectStream {
                     let id = try map.withElement(at: entry.handle) {
                         (element: borrowing Model.Element.Tracked) in element.id
                     }
-                    if id != entry.id {
+                    if Int(id.rawValue) != entry.id {
                         findings.append("live handle resolves \(id), model \(entry.id)")
                     }
                 } catch {
@@ -262,7 +269,7 @@ extension DirectStream {
     }
 
     mutating func step() {
-        var branch = rng.below(100)
+        var branch = rng.pick(100)
 
         if model.stale.isEmpty, branch >= 50, branch < 56 { branch = 62 }
         if model.stale.isEmpty, branch >= 80, branch < 86 { branch = 62 }
@@ -284,10 +291,10 @@ extension DirectStream {
 
     mutating func run() {
         let operations = Model.operations(default: 800)
-        var op = 0
-        while op < operations, verdict.isClean {
+        var op: UInt = 0
+        while op < operations.rawValue, verdict.isClean {
             step()
-            if Model.shouldAudit(op: op, of: operations) {
+            if Model.shouldAudit(op: Ordinal(op), of: operations) {
                 verdict.diverged(audit())
             }
             op += 1
@@ -328,7 +335,7 @@ private struct CloneStream: ~Copyable {
 
     init(seed: UInt64) {
         var rng = Model.Random(seed: seed)
-        let capacity = 2 + rng.below(11)
+        let capacity = 2 + rng.pick(11)
         self.map = SlotMap<Int>(slotCapacity: Index<Int>.Count(UInt(capacity)))
         self.model = Reference(capacity: capacity)
         self.rng = rng
@@ -352,7 +359,7 @@ extension CloneStream {
     }
 
     mutating func removeLive() {
-        let position = rng.below(model.live.count)
+        let position = rng.pick(model.live.count)
         let entry = model.live[position]
         verdict.record("remove id=\(entry.id)")
         if let element: Int = map.remove(entry.handle) {
@@ -366,7 +373,7 @@ extension CloneStream {
     }
 
     mutating func readLive() {
-        let entry = model.live[rng.below(model.live.count)]
+        let entry = model.live[rng.pick(model.live.count)]
         verdict.record("read id=\(entry.id)")
         do throws(SlotMap<Int>.Error) {
             let id = try map.withElement(at: entry.handle) { (element: borrowing Int) in copy element }
@@ -405,7 +412,7 @@ extension CloneStream {
             }
         }
         if !forked.live.isEmpty {
-            let position = rng.below(forked.live.count)
+            let position = rng.pick(forked.live.count)
             let entry = forked.live[position]
             if let element: Int = copy.remove(entry.handle) {
                 if element != entry.id {
@@ -462,7 +469,7 @@ extension CloneStream {
     }
 
     mutating func step() {
-        var branch = rng.below(100)
+        var branch = rng.pick(100)
         if model.live.isEmpty, branch >= 30, branch < 86 { branch = 0 }
         if model.liveCount == model.capacity, branch < 30 { branch = 34 }
 
@@ -478,10 +485,10 @@ extension CloneStream {
 
     mutating func run() {
         let operations = Model.operations(default: 600)
-        var op = 0
-        while op < operations, verdict.isClean {
+        var op: UInt = 0
+        while op < operations.rawValue, verdict.isClean {
             step()
-            if Model.shouldAudit(op: op, of: operations) {
+            if Model.shouldAudit(op: Ordinal(op), of: operations) {
                 verdict.diverged(audit())
             }
             op += 1
@@ -508,7 +515,7 @@ private struct FleetStream {
 
     init(seed: UInt64) {
         var rng = Model.Random(seed: seed)
-        let capacity = 4 + rng.below(9)
+        let capacity = 4 + rng.pick(9)
         self.siblings = [SlotMap<Int>.Shared(slotCapacity: Index<Int>.Count(UInt(capacity)))]
         self.models = [Reference(capacity: capacity)]
         self.rng = rng
@@ -518,14 +525,14 @@ private struct FleetStream {
 
 extension FleetStream {
     mutating func fork() {
-        let source = rng.below(siblings.count)
+        let source = rng.pick(siblings.count)
         verdict.record("fork ←\(source) (\(siblings.count + 1) siblings)")
         siblings.append(siblings[source])
         models.append(models[source])
     }
 
     mutating func drop() {
-        let target = rng.below(siblings.count)
+        let target = rng.pick(siblings.count)
 
         siblings.remove(at: target)
         models.remove(at: target)
@@ -547,7 +554,7 @@ extension FleetStream {
     }
 
     mutating func removeLive(from target: Int) {
-        let position = rng.below(models[target].live.count)
+        let position = rng.pick(models[target].live.count)
         let entry = models[target].live[position]
         verdict.record("remove[\(target)] id=\(entry.id)")
         if let element: Int = siblings[target].remove(entry.handle) {
@@ -561,7 +568,7 @@ extension FleetStream {
     }
 
     mutating func mutateLive(on target: Int) {
-        let position = rng.below(models[target].live.count)
+        let position = rng.pick(models[target].live.count)
         let entry = models[target].live[position]
         let id = nextID
         nextID += 1
@@ -579,7 +586,7 @@ extension FleetStream {
     }
 
     mutating func readLive(on target: Int) {
-        let entry = models[target].live[rng.below(models[target].live.count)]
+        let entry = models[target].live[rng.pick(models[target].live.count)]
         verdict.record("read[\(target)] id=\(entry.id)")
         do throws(SlotMap<Int>.Shared.Error) {
             let id = try siblings[target].withElement(at: entry.handle) { (element: borrowing Int) in
@@ -594,7 +601,7 @@ extension FleetStream {
     }
 
     mutating func containsStale(on target: Int) {
-        let entry = models[target].stale[rng.below(models[target].stale.count)]
+        let entry = models[target].stale[rng.pick(models[target].stale.count)]
         verdict.record("stale-has[\(target)] @\(entry.handle.index)g\(entry.handle.generation)")
         if siblings[target].contains(entry.handle) {
             verdict.diverged(["stale handle accepted on sibling \(target) (β)"])
@@ -655,8 +662,8 @@ extension FleetStream {
     }
 
     mutating func step() {
-        let target = rng.below(siblings.count)
-        var branch = rng.below(100)
+        let target = rng.pick(siblings.count)
+        var branch = rng.pick(100)
         if model(target, isEmpty: true), branch >= 16, branch < 84 { branch = 10 }
         if model(target, isFull: true), branch >= 10, branch < 16 { branch = 34 }
         if models[target].stale.isEmpty, branch >= 78, branch < 84 { branch = 64 }
@@ -697,10 +704,10 @@ extension FleetStream {
 
     mutating func run() {
         let operations = Model.operations(default: 800)
-        var op = 0
-        while op < operations, verdict.isClean {
+        var op: UInt = 0
+        while op < operations.rawValue, verdict.isClean {
             step()
-            if Model.shouldAudit(op: op, of: operations) {
+            if Model.shouldAudit(op: Ordinal(op), of: operations) {
                 verdict.diverged(audit())
             }
             op += 1
