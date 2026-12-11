@@ -8,8 +8,8 @@ import Storage
 import Store
 import Testing
 
-private extension Model.Random {
-    mutating func pick(_ count: Int) -> Int {
+extension Model.Random {
+    fileprivate mutating func pick(_ count: Int) -> Int {
         Int(below(.init(UInt(count))).rawValue)
     }
 }
