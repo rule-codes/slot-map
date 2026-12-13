@@ -12,13 +12,13 @@
 
         static func unique() -> SlotMap<Swift.Int> {
             var map = SlotMap<Swift.Int>(slotCapacity: Self.capacity)
-            _ = try? map.insert(3)
+            do { _ = try map.insert(3) } catch {}
             return map
         }
 
         static func shared() -> SlotMap<Swift.Int>.Shared {
             var map = SlotMap<Swift.Int>.Shared(slotCapacity: Self.capacity)
-            _ = try? map.insert(3)
+            do { _ = try map.insert(3) } catch {}
             return map
         }
 
@@ -80,9 +80,10 @@
         func `__SlotMap.insert(_:) by hand`() {
             var map = Self.unique()
             Self.record("__SlotMap.insert(_:)", expected: 0) {
-                if let handle = try? map.insert(Self.element) {
+                do {
+                    let handle = try map.insert(Self.element)
                     Benchmark.consume(map.remove(handle))
-                }
+                } catch {}
             }
         }
 
@@ -90,9 +91,10 @@
         func `__SlotMap.insert(_:) shared by hand`() {
             var map = Self.shared()
             Self.record("__SlotMap.insert(_:)", expected: 0) {
-                if let handle = try? map.insert(Self.element) {
+                do {
+                    let handle = try map.insert(Self.element)
                     Benchmark.consume(map.remove(handle))
-                }
+                } catch {}
             }
         }
 
@@ -100,9 +102,10 @@
         func `__SlotMap.remove(_:) by hand`() {
             var map = Self.unique()
             Self.record("__SlotMap.remove(_:)", expected: 0) {
-                if let handle = try? map.insert(Self.element) {
+                do {
+                    let handle = try map.insert(Self.element)
                     Benchmark.consume(map.remove(handle))
-                }
+                } catch {}
             }
         }
 
@@ -110,9 +113,10 @@
         func `__SlotMap.remove(_:) shared by hand`() {
             var map = Self.shared()
             Self.record("__SlotMap.remove(_:)", expected: 0) {
-                if let handle = try? map.insert(Self.element) {
+                do {
+                    let handle = try map.insert(Self.element)
                     Benchmark.consume(map.remove(handle))
-                }
+                } catch {}
             }
         }
 
@@ -120,7 +124,7 @@
         func `__SlotMap.removeAll() by hand`() {
             var map = Self.unique()
             Self.record("__SlotMap.removeAll()", expected: 0) {
-                _ = try? map.insert(Self.element)
+                do { _ = try map.insert(Self.element) } catch {}
                 map.removeAll()
                 Benchmark.consume(map.isEmpty)
             }
@@ -130,63 +134,63 @@
         func `__SlotMap.removeAll() shared by hand`() {
             var map = Self.shared()
             Self.record("__SlotMap.removeAll()", expected: 0) {
-                _ = try? map.insert(Self.element)
+                do { _ = try map.insert(Self.element) } catch {}
                 map.removeAll()
                 Benchmark.consume(map.isEmpty)
             }
         }
 
         @Test
-        func `__SlotMap.contains(_:) by hand`() {
+        func `__SlotMap.contains(_:) by hand`() throws {
             var map = Self.unique()
-            guard let handle = try? map.insert(Self.element) else { return }
+            let handle = try map.insert(Self.element)
             Self.record("__SlotMap.contains(_:)", expected: 0) {
                 Benchmark.consume(map.contains(handle))
             }
         }
 
         @Test
-        func `__SlotMap.contains(_:) shared by hand`() {
+        func `__SlotMap.contains(_:) shared by hand`() throws {
             var map = Self.shared()
-            guard let handle = try? map.insert(Self.element) else { return }
+            let handle = try map.insert(Self.element)
             Self.record("__SlotMap.contains(_:)", expected: 0) {
                 Benchmark.consume(map.contains(handle))
             }
         }
 
         @Test
-        func `__SlotMap.withElement(at:_:) by hand`() {
+        func `__SlotMap.withElement(at:_:) by hand`() throws {
             var map = Self.unique()
-            guard let handle = try? map.insert(Self.element) else { return }
+            let handle = try map.insert(Self.element)
             Self.record("__SlotMap.withElement(at:_:)", expected: 0) {
-                Benchmark.consume(try? map.withElement(at: handle) { $0 &+ 1 })
+                do { Benchmark.consume(try map.withElement(at: handle) { $0 &+ 1 }) } catch {}
             }
         }
 
         @Test
-        func `__SlotMap.withElement(at:_:) shared by hand`() {
+        func `__SlotMap.withElement(at:_:) shared by hand`() throws {
             var map = Self.shared()
-            guard let handle = try? map.insert(Self.element) else { return }
+            let handle = try map.insert(Self.element)
             Self.record("__SlotMap.withElement(at:_:)", expected: 0) {
-                Benchmark.consume(try? map.withElement(at: handle) { $0 &+ 1 })
+                do { Benchmark.consume(try map.withElement(at: handle) { $0 &+ 1 }) } catch {}
             }
         }
 
         @Test
-        func `__SlotMap.modify(at:_:) by hand`() {
+        func `__SlotMap.modify(at:_:) by hand`() throws {
             var map = Self.unique()
-            guard let handle = try? map.insert(Self.element) else { return }
+            let handle = try map.insert(Self.element)
             Self.record("__SlotMap.modify(at:_:)", expected: 0) {
-                Benchmark.consume(try? map.modify(at: handle) { $0 &+= 1 })
+                do { Benchmark.consume(try map.modify(at: handle) { $0 &+= 1 }) } catch {}
             }
         }
 
         @Test
-        func `__SlotMap.modify(at:_:) shared by hand`() {
+        func `__SlotMap.modify(at:_:) shared by hand`() throws {
             var map = Self.shared()
-            guard let handle = try? map.insert(Self.element) else { return }
+            let handle = try map.insert(Self.element)
             Self.record("__SlotMap.modify(at:_:)", expected: 0) {
-                Benchmark.consume(try? map.modify(at: handle) { $0 &+= 1 })
+                do { Benchmark.consume(try map.modify(at: handle) { $0 &+= 1 }) } catch {}
             }
         }
 
