@@ -34,10 +34,6 @@ let package = Package(
             url: "https://github.com/rule-codes/ordinal",
             branch: "main"
         ),
-        .package(
-            url: "https://github.com/rule-codes/tagged",
-            branch: "main"
-        ),
     ],
     targets: [
         .target(
@@ -57,7 +53,6 @@ let package = Package(
             dependencies: [
                 .target(name: "Slot Map"),
                 .product(name: "Buffer Test Support", package: "buffer"),
-                .product(name: "Tagged", package: "tagged"),
                 .product(name: "Ordinal", package: "ordinal"),
                 .product(name: "Index", package: "index"),
                 .product(name: "Memory", package: "memory"),
