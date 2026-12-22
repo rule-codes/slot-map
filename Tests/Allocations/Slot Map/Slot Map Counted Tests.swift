@@ -32,15 +32,7 @@
         @Test
         func `__SlotMap.init(slotCapacity:) shared by hand`() {
             Self.record("__SlotMap.init(slotCapacity:)", expected: 4) {
-                Benchmark.consume(SlotMap<Swift.Int>.Shared(slotCapacity: Self.capacity).take())
-            }
-        }
-
-        @Test
-        func `__SlotMap.take() by hand`() {
-            let map = Self.shared()
-            Self.record("__SlotMap.take()", expected: 0) {
-                Benchmark.consume(map.take())
+                Benchmark.consume(SlotMap<Swift.Int>.Shared(slotCapacity: Self.capacity).isEmpty)
             }
         }
 
@@ -222,7 +214,7 @@
         func `__SlotMap.clone() shared by hand`() {
             let map = Self.shared()
             Self.record("__SlotMap.clone()", expected: 5) {
-                Benchmark.consume(map.clone().take())
+                Benchmark.consume(map.clone().count)
             }
         }
     }

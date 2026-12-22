@@ -17,14 +17,6 @@ public struct __SlotMap<S: ~Copyable>: ~Copyable {
     }
 }
 
-extension __SlotMap where S: ~Copyable {
-
-    @inlinable
-    public consuming func take() -> S {
-        store
-    }
-}
-
 extension __SlotMap: Copyable where S: Copyable {}
 
 extension __SlotMap: Sendable where S: Sendable & ~Copyable {}
