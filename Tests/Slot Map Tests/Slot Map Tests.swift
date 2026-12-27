@@ -22,7 +22,7 @@ extension `SlotMap Tests` {
         @Test
         func `the shared generational column obeys the seam ledger laws`() {
             let violations = Seam.Ledger.violations(
-                makeEmpty: { Buffer<Slots<Int>>.Shared(Slots<Int>.create(slotCapacity: 4)) },
+                makeEmpty: { Buffer<Slots<Int>>.Shared(try! Slots<Int>(slotCapacity: 4)) },
                 element: { $0 }
             )
             #expect(violations.isEmpty, "\(violations)")
@@ -354,6 +354,13 @@ extension `SlotMap Tests` {
         @Suite struct Unit {}
         @Suite struct `Edge Case` {}
         @Suite struct Integration {}
+
+        @Test(.timeLimit(.minutes(1)), arguments: [0, UInt(Int.max)])
+        func `a capacity of no slots or past the address space is refused`(capacity: UInt) async {
+            await #expect(processExitsWith: .failure) { [capacity] in
+                _ = SlotMap<Int>(slotCapacity: Index<Int>.Count(capacity)).isEmpty
+            }
+        }
 
         @Test
         func `sendable composes through both columns`() {
