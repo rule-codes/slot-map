@@ -24,43 +24,24 @@ extension __SlotMap: Sendable where S: Sendable & ~Copyable {}
 extension __SlotMap where S: ~Copyable {
 
     @inlinable
-    internal static func _slots<E: ~Copyable>(
-        slotCapacity: Index<E>.Count
-    ) -> Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<E> {
-        do throws(Memory.Pool.Error) {
-            return try Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<E>(slotCapacity: slotCapacity)
-        } catch {
-            preconditionFailure("the capacity is zero or does not fit in the address space")
-        }
-    }
-
-    @inlinable
-    public init<E: ~Copyable>(slotCapacity: Index<E>.Count)
+    public init<E: ~Copyable>(slotCapacity: Index<E>.Count) throws(Memory.Pool.Error)
     where S == Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<E> {
-        self.init(store: Self._slots(slotCapacity: slotCapacity))
+        self.init(store: try S(slotCapacity: slotCapacity))
     }
 
     @inlinable
-    public init<E>(slotCapacity: Index<E>.Count)
+    public init<E>(slotCapacity: Index<E>.Count) throws(Memory.Pool.Error)
     where S == Buffer<Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<E>>.Shared {
         self.init(
-            store: .init(
-                Self._slots(
-                    slotCapacity: slotCapacity
-                )
-            )
+            store: S(try Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<E>(slotCapacity: slotCapacity))
         )
     }
 
     @inlinable
-    public init<E: ~Copyable>(slotCapacity: Index<E>.Count)
+    public init<E: ~Copyable>(slotCapacity: Index<E>.Count) throws(Memory.Pool.Error)
     where S == Buffer<Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<E>>.Shared {
         self.init(
-            store: .init(
-                Self._slots(
-                    slotCapacity: slotCapacity
-                )
-            )
+            store: S(try Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<E>(slotCapacity: slotCapacity))
         )
     }
 }

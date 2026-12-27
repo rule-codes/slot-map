@@ -24,7 +24,7 @@ let package = Package(
             url: "https://github.com/rule-codes/store",
             branch: "main"
         ),
-        .package(url: "https://github.com/rule-codes/buffer", branch: "main", traits: ["Sharing"]),
+        .package(url: "https://github.com/rule-codes/buffer", branch: "main", traits: ["Linear", "Sharing"]),
         .package(url: "https://github.com/rule-codes/memory", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/index",
@@ -52,6 +52,7 @@ let package = Package(
             name: "Slot Map Tests",
             dependencies: [
                 .target(name: "Slot Map"),
+                .product(name: "Buffer Linear", package: "buffer"),
                 .product(name: "Buffer Test Support", package: "buffer"),
                 .product(name: "Ordinal", package: "ordinal"),
                 .product(name: "Index", package: "index"),

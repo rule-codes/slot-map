@@ -99,10 +99,10 @@ private struct DirectStream: ~Copyable {
     var expectedDeaths = 0
     let census: Model.Census
 
-    init(seed: UInt64, census: Model.Census) {
+    init(seed: UInt64, census: Model.Census) throws(Memory.Pool.Error) {
         var rng = Model.Random(seed: seed)
         let capacity = 2 + rng.pick(11)
-        self.map = SlotMap<Model.Element.Tracked>(
+        self.map = try SlotMap<Model.Element.Tracked>(
             slotCapacity: Index<Model.Element.Tracked>.Count(UInt(capacity))
         )
         self.model = Reference(capacity: capacity)
@@ -306,9 +306,9 @@ extension DirectStream {
     }
 }
 
-private func runDirectStream(seed: UInt64) -> Model.Verdict {
+private func runDirectStream(seed: UInt64) throws(Memory.Pool.Error) -> Model.Verdict {
     let census = Model.Census()
-    var stream = DirectStream(seed: seed, census: census)
+    var stream = try DirectStream(seed: seed, census: census)
     stream.run()
     let (finished, expectedDeaths, liveAtEnd) = stream.finish()
     var verdict = finished
@@ -333,10 +333,10 @@ private struct CloneStream: ~Copyable {
     var verdict: Model.Verdict
     var nextID = 0
 
-    init(seed: UInt64) {
+    init(seed: UInt64) throws(Memory.Pool.Error) {
         var rng = Model.Random(seed: seed)
         let capacity = 2 + rng.pick(11)
-        self.map = SlotMap<Int>(slotCapacity: Index<Int>.Count(UInt(capacity)))
+        self.map = try SlotMap<Int>(slotCapacity: Index<Int>.Count(UInt(capacity)))
         self.model = Reference(capacity: capacity)
         self.rng = rng
         self.verdict = Model.Verdict(seed: seed)
@@ -500,8 +500,8 @@ extension CloneStream {
     }
 }
 
-private func runCloneStream(seed: UInt64) -> Model.Verdict {
-    var stream = CloneStream(seed: seed)
+private func runCloneStream(seed: UInt64) throws(Memory.Pool.Error) -> Model.Verdict {
+    var stream = try CloneStream(seed: seed)
     stream.run()
     return stream.finish()
 }
@@ -513,10 +513,10 @@ private struct FleetStream {
     var verdict: Model.Verdict
     var nextID = 0
 
-    init(seed: UInt64) {
+    init(seed: UInt64) throws(Memory.Pool.Error) {
         var rng = Model.Random(seed: seed)
         let capacity = 4 + rng.pick(9)
-        self.siblings = [SlotMap<Int>.Shared(slotCapacity: Index<Int>.Count(UInt(capacity)))]
+        self.siblings = [try SlotMap<Int>.Shared(slotCapacity: Index<Int>.Count(UInt(capacity)))]
         self.models = [Reference(capacity: capacity)]
         self.rng = rng
         self.verdict = Model.Verdict(seed: seed)
@@ -715,8 +715,8 @@ extension FleetStream {
     }
 }
 
-private func runFleetStream(seed: UInt64) -> Model.Verdict {
-    var stream = FleetStream(seed: seed)
+private func runFleetStream(seed: UInt64) throws(Memory.Pool.Error) -> Model.Verdict {
+    var stream = try FleetStream(seed: seed)
     stream.run()
     return stream.verdict
 }
@@ -734,20 +734,20 @@ extension `SlotMap Model Tests` {
 
 extension `SlotMap Model Tests`.`SlotMap Model`.Integration {
     @Test(arguments: Model.seeds(default: [0x51A7_3A21, 0x0D1C_E5E5]))
-    func `direct move-only stream: handle laws hold and teardown is exact`(seed: UInt64) {
-        let verdict = runDirectStream(seed: seed)
+    func `direct move-only stream: handle laws hold and teardown is exact`(seed: UInt64) throws {
+        let verdict = try runDirectStream(seed: seed)
         #expect(verdict.isClean, Comment(rawValue: verdict.report))
     }
 
     @Test(arguments: Model.seeds(default: [0xC107_E5E5, 0xF02C_ED01]))
-    func `direct trivial stream with clone forks: both forks track their models`(seed: UInt64) {
-        let verdict = runCloneStream(seed: seed)
+    func `direct trivial stream with clone forks: both forks track their models`(seed: UInt64) throws {
+        let verdict = try runCloneStream(seed: seed)
         #expect(verdict.isClean, Comment(rawValue: verdict.report))
     }
 
     @Test(arguments: Model.seeds(default: [0x5A42_ED01, 0xB0C5_0101, 0xF1EE_7777]))
-    func `shared sibling fleet: every sibling tracks its own fork through detaches`(seed: UInt64) {
-        let verdict = runFleetStream(seed: seed)
+    func `shared sibling fleet: every sibling tracks its own fork through detaches`(seed: UInt64) throws {
+        let verdict = try runFleetStream(seed: seed)
         #expect(verdict.isClean, Comment(rawValue: verdict.report))
     }
 }
@@ -755,7 +755,7 @@ extension `SlotMap Model Tests`.`SlotMap Model`.Integration {
 extension `SlotMap Model Tests`.`SlotMap Model`.Unit {
     @Test
     func `typed counts cohere: count + freeCapacity == capacity throughout`() throws {
-        var map = SlotMap<Int>(slotCapacity: 4)
+        var map = try SlotMap<Int>(slotCapacity: 4)
         let h1 = try map.insert(1)
         try map.insert(2)
         let count = map.count
@@ -773,7 +773,7 @@ extension `SlotMap Model Tests`.`SlotMap Model`.Unit {
 extension `SlotMap Model Tests`.`SlotMap Model`.`Edge Case` {
     @Test
     func `a sibling forked while a handle was stale keeps rejecting it after detach`() throws {
-        var first = SlotMap<Int>.Shared(slotCapacity: 2)
+        var first = try SlotMap<Int>.Shared(slotCapacity: 2)
         let handle = try first.insert(7)
         let removed: Int? = first.remove(handle)
         #expect(removed == 7)
@@ -793,7 +793,7 @@ extension `SlotMap Model Tests`.`SlotMap Model`.`Edge Case` {
 
     @Test
     func `removeAll on one sibling leaves the other's elements and handles intact`() throws {
-        var first = SlotMap<Int>.Shared(slotCapacity: 3)
+        var first = try SlotMap<Int>.Shared(slotCapacity: 3)
         let a = try first.insert(1)
         let b = try first.insert(2)
         var second = first

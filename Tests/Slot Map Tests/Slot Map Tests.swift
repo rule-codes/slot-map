@@ -1,3 +1,4 @@
+import Buffer_Linear
 import Buffer_Sharing
 import Buffer_Test_Support
 import Index
@@ -31,7 +32,7 @@ extension `SlotMap Tests` {
 }
 
 extension `SlotMap Tests` {
-    @Suite(.serialized)
+    @Suite
     struct `Slot Map Core Tests` {
         @Suite struct Unit {}
         @Suite struct `Edge Case` {}
@@ -39,7 +40,7 @@ extension `SlotMap Tests` {
 
         @Test
         func `insert, contains, withElement, remove, stale handles, counts`() throws {
-            var m = SlotMap<Int>(slotCapacity: 4)
+            var m = try SlotMap<Int>(slotCapacity: 4)
             let isEmpty = m.isEmpty
             #expect(isEmpty)
             let h1 = try m.insert(10)
@@ -65,7 +66,7 @@ extension `SlotMap Tests` {
 
         @Test
         func `forEach walks occupied slots; removeAll stales everything`() throws {
-            var m = SlotMap<Int>(slotCapacity: 4)
+            var m = try SlotMap<Int>(slotCapacity: 4)
             let h1 = try m.insert(1)
             try m.insert(2)
             _ = m.remove(h1)
@@ -83,7 +84,7 @@ extension `SlotMap Tests` {
 
         @Test
         func `pinned clone keeps handles live on both values`() throws {
-            var m = SlotMap<Int>(slotCapacity: 4)
+            var m = try SlotMap<Int>(slotCapacity: 4)
             let h = try m.insert(7)
             var c = m.clone()
             let onBoth = m.contains(h) && c.contains(h)
@@ -98,7 +99,7 @@ extension `SlotMap Tests` {
 }
 
 extension `SlotMap Tests` {
-    @Suite(.serialized)
+    @Suite
     struct `Slot Map CoW Tests` {
         @Suite struct Unit {}
         @Suite struct `Edge Case` {}
@@ -106,7 +107,7 @@ extension `SlotMap Tests` {
 
         @Test
         func `sibling handles survive a copy-on-write detach — live and stale alike`() throws {
-            var a = SlotMap<Int>.Shared(slotCapacity: 4)
+            var a = try SlotMap<Int>.Shared(slotCapacity: 4)
             let hStale = try a.insert(1)
             _ = a.remove(hStale)
             let hLive = try a.insert(2)
@@ -128,7 +129,7 @@ extension `SlotMap Tests` {
 
         @Test
         func `mutation through a handle detaches; the sibling keeps the old element`() throws {
-            var a = SlotMap<Int>.Shared(slotCapacity: 2)
+            var a = try SlotMap<Int>.Shared(slotCapacity: 2)
             let h = try a.insert(5)
             let b = a
             try a.modify(at: h) { $0 = 50 }
@@ -144,7 +145,7 @@ extension `SlotMap Tests` {
 
         @Test
         func `generic clone always detaches; removeAll detaches`() throws {
-            var a = SlotMap<Int>.Shared(slotCapacity: 2)
+            var a = try SlotMap<Int>.Shared(slotCapacity: 2)
             let h = try a.insert(9)
             var c = a.clone()
             try c.modify(at: h) { $0 = 90 }
@@ -157,11 +158,24 @@ extension `SlotMap Tests` {
             #expect(aEmpty)
             #expect(bHas)
         }
+
+        @Test
+        func `a clone owns its column from the start, where a copy still shares it`() {
+            typealias Column = Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Int>>.Linear
+            let original = __SlotMap(store: Buffer<Column>.Shared(Column(minimumCapacity: 2)))
+            var copied = original
+            var cloned = original.clone()
+            let copyIsAlone = copied.store.isUnique
+            let cloneIsAlone = cloned.store.isUnique
+            #expect(!copyIsAlone)
+            #expect(cloneIsAlone)
+            #expect(original.count == copied.count)
+        }
     }
 }
 
 extension `SlotMap Tests` {
-    @Suite(.serialized)
+    @Suite
     struct `Slot Map Teardown Tests` {
         @Suite struct Unit {}
         @Suite struct `Edge Case` {}
@@ -169,42 +183,41 @@ extension `SlotMap Tests` {
 
         @Test
         func `the direct lane tears down live slots via the leaf oracle`() throws {
-            MapProbe.reset()
+            let census = Model.Census()
             do {
-                var m = SlotMap<MapItem>(slotCapacity: 4)
-                try m.insert(MapItem(1))
-                let h2 = try m.insert(MapItem(2))
-                if let removed: MapItem = m.remove(h2) {
+                var m = try SlotMap<Tracked>(slotCapacity: 4)
+                try m.insert(Tracked(id: 1, census: census))
+                let h2 = try m.insert(Tracked(id: 2, census: census))
+                if let removed: Tracked = m.remove(h2) {
                     let id = removed.id
                     #expect(id == 2)
                 } else {
                     Issue.record("expected the removed element")
                 }
-                let mid = MapProbe.sorted
-                #expect(mid == [2])
+                #expect(census.died == [1])
             }
-            let all = MapProbe.sorted
-            #expect(all == [1, 2])
+            #expect(census.died == [1, 0])
         }
 
         @Test
         func `the boxed move-only lane tears down via the box drain`() throws {
-            MapProbe2.reset()
+            let census = Model.Census()
             do {
-                var m = SlotMap<MapItem2>.Shared(slotCapacity: 4)
-                try m.insert(MapItem2(7))
-                try m.insert(MapItem2(8))
+                var m = try SlotMap<Tracked>.Shared(slotCapacity: 4)
+                try m.insert(Tracked(id: 7, census: census))
+                try m.insert(Tracked(id: 8, census: census))
                 let n = m.count
-                #expect(n == Index<MapItem2>.Count(UInt(2)))
+                #expect(n == Index<Tracked>.Count(UInt(2)))
+                #expect(census.died.isEmpty)
             }
-            let all = MapProbe2.sorted
-            #expect(all == [7, 8])
+            #expect(census.born.count == 2)
+            #expect(census.isExact)
         }
     }
 }
 
 extension `SlotMap Tests` {
-    @Suite(.serialized)
+    @Suite
     struct `Slot Map Failure Tests` {
         @Suite struct Unit {}
         @Suite struct `Edge Case` {}
@@ -212,7 +225,7 @@ extension `SlotMap Tests` {
 
         @Test
         func `insert on a full map throws full and leaves the map unchanged`() throws {
-            var m = SlotMap<Int>(slotCapacity: 2)
+            var m = try SlotMap<Int>(slotCapacity: 2)
             let h1 = try m.insert(1)
             try m.insert(2)
             do throws(SlotMap<Int>.Error) {
@@ -231,7 +244,7 @@ extension `SlotMap Tests` {
 
         @Test
         func `insert on a full shared map throws full and leaves the map unchanged`() throws {
-            var m = SlotMap<Int>.Shared(slotCapacity: 1)
+            var m = try SlotMap<Int>.Shared(slotCapacity: 1)
             try m.insert(1)
             let sibling = m
             do throws(SlotMap<Int>.Shared.Error) {
@@ -248,26 +261,24 @@ extension `SlotMap Tests` {
 
         @Test
         func `insert on a full move-only map throws full and destroys the rejected element`() throws {
-            MapProbe.reset()
+            let census = Model.Census()
             do {
-                var m = SlotMap<MapItem>(slotCapacity: 1)
-                try m.insert(MapItem(1))
-                do throws(SlotMap<MapItem>.Error) {
-                    try m.insert(MapItem(2))
+                var m = try SlotMap<Tracked>(slotCapacity: 1)
+                try m.insert(Tracked(id: 1, census: census))
+                do throws(SlotMap<Tracked>.Error) {
+                    try m.insert(Tracked(id: 2, census: census))
                     Issue.record("insert on a full map returned a handle")
                 } catch {
                     #expect(error == .full)
                 }
-                let rejected = MapProbe.sorted
-                #expect(rejected == [2])
+                #expect(census.died == [1])
             }
-            let all = MapProbe.sorted
-            #expect(all == [1, 2])
+            #expect(census.died == [1, 0])
         }
 
         @Test
         func `a stale handle makes withElement and withMutableElement throw stale`() throws {
-            var m = SlotMap<Int>(slotCapacity: 2)
+            var m = try SlotMap<Int>(slotCapacity: 2)
             let h = try m.insert(1)
             _ = m.remove(h)
             try m.insert(2)
@@ -289,7 +300,7 @@ extension `SlotMap Tests` {
 
         @Test
         func `a stale handle on a shared map throws stale without detaching`() throws {
-            var m = SlotMap<Int>.Shared(slotCapacity: 2)
+            var m = try SlotMap<Int>.Shared(slotCapacity: 2)
             let h = try m.insert(1)
             _ = m.remove(h)
             let live = try m.insert(2)
@@ -314,39 +325,7 @@ extension `SlotMap Tests` {
     }
 }
 
-private struct MapItem: ~Copyable {
-    let id: Int
-    init(_ id: Int) { self.id = id }
-    deinit { MapProbe.record(id) }
-}
-
-private enum MapProbe {}
-
-extension MapProbe {
-
-    // WHY: a test probe that records each deinit; only the tests of the `.serialized` suites in this file write it.
-    nonisolated(unsafe) static var _destroyed: [Int] = []
-    static func reset() { unsafe _destroyed = [] }
-    static func record(_ id: Int) { unsafe _destroyed.append(id) }
-    static var sorted: [Int] { unsafe _destroyed.sorted() }
-}
-
-private struct MapItem2: ~Copyable {
-    let id: Int
-    init(_ id: Int) { self.id = id }
-    deinit { MapProbe2.record(id) }
-}
-
-private enum MapProbe2 {}
-
-extension MapProbe2 {
-
-    // WHY: a test probe that records each deinit; only the tests of the `.serialized` suites in this file write it.
-    nonisolated(unsafe) static var _destroyed: [Int] = []
-    static func reset() { unsafe _destroyed = [] }
-    static func record(_ id: Int) { unsafe _destroyed.append(id) }
-    static var sorted: [Int] { unsafe _destroyed.sorted() }
-}
+private typealias Tracked = Model.Element.Tracked
 
 extension `SlotMap Tests` {
     @Suite
@@ -355,18 +334,24 @@ extension `SlotMap Tests` {
         @Suite struct `Edge Case` {}
         @Suite struct Integration {}
 
-        @Test(.timeLimit(.minutes(1)), arguments: [0, UInt(Int.max)])
-        func `a capacity of no slots or past the address space is refused`(capacity: UInt) async {
-            await #expect(processExitsWith: .failure) { [capacity] in
-                _ = SlotMap<Int>(slotCapacity: Index<Int>.Count(capacity)).isEmpty
+        @Test(arguments: [0, UInt(Int.max), UInt.max])
+        func `a capacity of no slots or past the address space is refused`(capacity: UInt) {
+            #expect(throws: Memory.Pool.Error.self) {
+                _ = try SlotMap<Int>(slotCapacity: Index<Int>.Count(capacity)).isEmpty
+            }
+            #expect(throws: Memory.Pool.Error.self) {
+                _ = try SlotMap<Int>.Shared(slotCapacity: Index<Int>.Count(capacity)).isEmpty
+            }
+            #expect(throws: Memory.Pool.Error.self) {
+                _ = try SlotMap<Tracked>.Shared(slotCapacity: Index<Tracked>.Count(capacity)).isEmpty
             }
         }
 
         @Test
-        func `sendable composes through both columns`() {
-            let a = SlotMap<Int>(slotCapacity: 1)
+        func `sendable composes through both columns`() throws {
+            let a = try SlotMap<Int>(slotCapacity: 1)
             requireSendable(a)
-            let b = SlotMap<Int>.Shared(slotCapacity: 1)
+            let b = try SlotMap<Int>.Shared(slotCapacity: 1)
             requireSendable(b)
             #expect(Bool(true))
         }
