@@ -21,9 +21,9 @@ extension `SlotMap Tests` {
         @Suite struct Integration {}
 
         @Test
-        func `the shared generational column obeys the seam ledger laws`() {
-            let violations = Seam.Ledger.violations(
-                makeEmpty: { Buffer<Slots<Int>>.Shared(try! Slots<Int>(slotCapacity: 4)) },
+        func `the shared generational column obeys the seam ledger laws`() throws {
+            let violations = try Seam.Ledger.violations(
+                makeEmpty: { () throws(Memory.Pool.Error) in Buffer<Slots<Int>>.Shared(try Slots<Int>(slotCapacity: 4)) },
                 element: { $0 }
             )
             #expect(violations.isEmpty, "\(violations)")
