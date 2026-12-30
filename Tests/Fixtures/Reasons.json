@@ -1,16 +1,16 @@
 [
   {
     "place": "Sources/Slot Map/__SlotMap.swift insert call",
-    "digest": "caed723121e6244f-aeb5cc90f9400a99",
+    "digest": "7208639ec4c6ed23-aeb5cc90f9400a99",
     "claim": "safe",
     "reason": "insert(_:) of the store stops only where no slot is free. The guard on the line above has found store.count below store.capacity, and the count goes up only here and down only where a slot is freed, so a slot is free.",
-    "writer": 9856
+    "writer": 11703
   },
   {
     "place": "Sources/Slot Map/__SlotMap.swift insert call",
-    "digest": "7a7f3d6b232a3fa0-c0b4b422f9bcb840",
+    "digest": "78f0b8237cea286c-c0b4b422f9bcb840",
     "claim": "safe",
     "reason": "insert(_:) of the column stops only where no slot is free. The guard before has read count below capacity from the same column, and modify(consuming:_:) hands over that column, or its copy with the same slots, while this mutating call holds the map alone, so a slot is free.",
-    "writer": 9856
+    "writer": 11703
   }
 ]
