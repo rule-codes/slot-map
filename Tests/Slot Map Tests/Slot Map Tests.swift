@@ -162,7 +162,7 @@ extension `SlotMap Tests` {
         @Test
         func `a clone owns its column from the start, where a copy still shares it`() {
             typealias Column = Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Int>>.Linear
-            let original = __SlotMap(store: Buffer<Column>.Shared(Column(minimumCapacity: 2)))
+            let original = __SlotMap(store: Buffer<Column>.Shared(Column(minimumCapacity: .init(clamping: 2))))
             var copied = original
             var cloned = original.clone()
             let copyIsAlone = copied.store.isUnique
