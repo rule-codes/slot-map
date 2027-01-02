@@ -1,5 +1,12 @@
 [
   {
+    "place": "Sources/Slot Map/__SlotMap.swift init call",
+    "digest": "aae0a403225950f2-d9d9208bf81a6b8c",
+    "claim": "precondition",
+    "reason": "The condition belongs to Ownership.Box.init(unchecked:strategy:), reached through the shared column this initializer makes for elements that need not be copyable: a copy of the map may be written only where the box can clone its store. Elements that are not copyable give a map that cannot be copied, and for copyable ones the box finds the clone at run time. Embedded Swift has no such lookup, so there a copy of a map that code generic over E: ~Copyable made for copyable elements stops at its first write.",
+    "writer": 10565
+  },
+  {
     "place": "Sources/Slot Map/__SlotMap.swift insert call",
     "digest": "7208639ec4c6ed23-aeb5cc90f9400a99",
     "claim": "safe",
