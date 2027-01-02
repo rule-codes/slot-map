@@ -12,5 +12,33 @@
     "claim": "safe",
     "reason": "insert(_:) of the column stops only where no slot is free. The guard before has read count below capacity from the same column, and modify(consuming:_:) hands over that column, or its copy with the same slots, while this mutating call holds the map alone, so a slot is free.",
     "writer": 11703
+  },
+  {
+    "place": "Sources/Slot Map/__SlotMap.swift withElement call",
+    "digest": "24a31c1f37e6292a-9c72b38cfc784dd1",
+    "claim": "safe",
+    "reason": "The subscript of the store stops only for a handle the store does not hold. The guard above has asked store.contains(handle), and nothing writes the store in between, since the map is only borrowed.",
+    "writer": 10565
+  },
+  {
+    "place": "Sources/Slot Map/__SlotMap.swift withElement call",
+    "digest": "42305c8010b661c2-d9d9208bf81a6b8c",
+    "claim": "safe",
+    "reason": "The subscript of the column stops only for a handle the column does not hold. The guard above has asked contains(handle) of the same column, and nothing writes it in between, since the map is only borrowed.",
+    "writer": 10565
+  },
+  {
+    "place": "Sources/Slot Map/__SlotMap.swift modify call",
+    "digest": "49da96e22d6b708a-9269bf98445ff962",
+    "claim": "safe",
+    "reason": "The subscript of the store stops only for a handle the store does not hold. The guard above has asked store.contains(handle), and this mutating call holds the map alone in between.",
+    "writer": 10565
+  },
+  {
+    "place": "Sources/Slot Map/__SlotMap.swift modify call",
+    "digest": "b115a15c9a17902c-af499d758bdff691",
+    "claim": "safe",
+    "reason": "The subscript of the column stops only for a handle the column does not hold. The guard above has asked contains(handle) of the same column, and modify hands over that column, or its copy with the same slots and generations, while this mutating call holds the map alone.",
+    "writer": 10565
   }
 ]
